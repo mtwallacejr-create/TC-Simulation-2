@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TC Inbox — Stacked Method Training</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:#f6f8fc;height:100vh;display:flex;flex-direction:column;overflow:hidden;color:#202124;font-size:14px;}
+
+/* TOP BAR */
+#topbar{height:56px;background:#1D3557;display:flex;align-items:center;padding:0 16px;gap:14px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.25);z-index:10;}
+.tb-logo{color:#fff;font-size:17px;font-weight:700;letter-spacing:.2px;white-space:nowrap;flex-shrink:0;}
+.tb-logo em{color:#C8921F;font-style:normal;}
+.tb-logo small{color:rgba(255,255,255,.45);font-weight:300;font-size:12px;margin-left:6px;}
+.tb-search{flex:1;max-width:560px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:24px;padding:7px 18px;color:#fff;font-size:14px;outline:none;transition:background .2s;}
+.tb-search:focus{background:rgba(255,255,255,.22);}
+.tb-search::placeholder{color:rgba(255,255,255,.5);}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.tb-user{color:rgba(255,255,255,.75);font-size:12px;}
+.tb-avatar{width:32px;height:32px;background:#C8921F;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;cursor:pointer;flex-shrink:0;}
+
+/* MAIN */
+#app{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+#sidebar{width:210px;flex-shrink:0;background:#fff;border-right:1px solid #e8eaed;display:flex;flex-direction:column;padding:8px 0;overflow-y:auto;}
+.compose-btn{margin:8px 12px 14px;background:#1D3557;color:#fff;border:none;border-radius:20px;padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s;}
+.compose-btn:hover{background:#264f7a;}
+.nav-item{display:flex;align-items:center;padding:7px 14px 7px 18px;font-size:14px;cursor:pointer;border-radius:0 20px 20px 0;margin-right:8px;color:#444;gap:8px;transition:background .1s;}
+.nav-item:hover{background:#f1f3f4;}
+.nav-item.active{background:#d3e3fd;font-weight:700;color:#1D3557;}
+.ni-label{flex:1;}
+.ni-count{font-size:12px;font-weight:700;color:#1D3557;}
+.nav-divider{height:1px;background:#e8eaed;margin:6px 0;}
+.nav-section{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#999;padding:8px 18px 3px;}
+
+/* LIST PANE */
+#list-pane{width:355px;flex-shrink:0;background:#fff;border-right:1px solid #e8eaed;display:flex;flex-direction:column;overflow:hidden;}
+.list-header{padding:10px 16px;border-bottom:1px solid #e8eaed;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.list-header h3{font-size:15px;font-weight:600;color:#202124;}
+.list-header span{font-size:12px;color:#999;}
+#email-list{overflow-y:auto;flex:1;}
+
+/* EMAIL ITEM */
+.email-item{padding:10px 14px;border-bottom:1px solid #f1f1f1;cursor:pointer;display:flex;flex-direction:column;gap:2px;position:relative;transition:background .1s;}
+.email-item:hover{background:#f5f5f5;}
+.email-item.selected{background:#e8f0fe!important;border-left:3px solid #1D3557;padding-left:11px;}
+.email-item.read{background:#fafafa;}
+.email-item.unread{background:#fff;}
+.ei-row1{display:flex;align-items:center;gap:8px;}
+.ei-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.ei-sender{flex:1;font-size:13px;color:#202124;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.email-item.unread .ei-sender{font-weight:700;}
+.ei-date{font-size:11px;color:#999;white-space:nowrap;flex-shrink:0;}
+.email-item.unread .ei-date{font-weight:700;color:#1D3557;}
+.ei-subject{font-size:13px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:40px;}
+.email-item.unread .ei-subject{font-weight:600;color:#202124;}
+.ei-preview{font-size:12px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:40px;}
+.unread-dot{width:8px;height:8px;background:#1D3557;border-radius:50%;position:absolute;right:10px;top:50%;transform:translateY(-50%);}
+
+/* READING PANE */
+#reading-pane{flex:1;overflow-y:auto;background:#fff;display:flex;flex-direction:column;}
+.reading-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ccc;gap:14px;}
+.re-icon{font-size:52px;}
+.re-text{font-size:15px;}
+#open-email{display:none;flex-direction:column;}
+.oe-header{padding:22px 32px 18px;border-bottom:1px solid #e8eaed;flex-shrink:0;}
+.oe-subject{font-size:21px;font-weight:700;color:#202124;margin-bottom:14px;line-height:1.35;}
+.oe-meta{display:flex;align-items:flex-start;gap:12px;}
+.oe-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.oe-info{flex:1;}
+.oe-from{font-size:14px;font-weight:600;color:#202124;}
+.oe-addr{font-size:12px;color:#888;}
+.oe-toline{font-size:12px;color:#888;margin-top:1px;}
+.oe-dt{font-size:12px;color:#888;margin-top:1px;}
+.oe-acts{display:flex;gap:8px;align-items:flex-start;padding-top:2px;}
+.oe-btn{background:none;border:1px solid #dadce0;border-radius:4px;padding:5px 12px;font-size:13px;cursor:pointer;color:#555;transition:background .1s;}
+.oe-btn:hover{background:#f1f3f4;}
+.oe-body{padding:24px 32px 40px;line-height:1.75;color:#333;flex:1;}
+.oe-body p{margin-bottom:13px;}
+.oe-body strong{color:#1D3557;}
+.oe-body ul,.oe-body ol{margin:0 0 13px 22px;}
+.oe-body li{margin-bottom:5px;}
+.oe-body h4{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#1D3557;margin:18px 0 8px;border-bottom:2px solid #C8921F;padding-bottom:3px;display:inline-block;}
+.oe-body hr{border:none;border-top:1px solid #e8eaed;margin:18px 0;}
+.oe-body .note{background:#fffbeb;border-left:3px solid #C8921F;padding:9px 13px;border-radius:0 4px 4px 0;margin:12px 0;font-size:13px;}
+.oe-body .alert{background:#fef2f2;border-left:3px solid #ef4444;padding:9px 13px;border-radius:0 4px 4px 0;margin:12px 0;font-size:13px;}
+.oe-body .sig{margin-top:24px;padding-top:14px;border-top:1px solid #eee;color:#555;font-size:13px;}
+.oe-body .ps{margin-top:12px;font-size:13px;color:#888;font-style:italic;}
+dt{font-weight:600;color:#1D3557;float:left;clear:left;width:220px;padding:3px 0;}
+dd{padding:3px 0 3px 230px;color:#333;}
+dl{margin:8px 0 14px;}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:#dadce0;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="tb-logo">Stacked<em>Method</em><small>TC Portal</small></div>
+  <input type="text" class="tb-search" id="search-input" placeholder="&#x1F50D; Search mail..." oninput="filterEmails(this.value)">
+  <div class="tb-right">
+    <span class="tb-user">tc@stackedmethod.com</span>
+    <div class="tb-avatar">TC</div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="sidebar">
+    <button class="compose-btn" onclick="alert('Compose — not available in simulation mode.')">&#9998; &nbsp;Compose</button>
+    <div class="nav-item active">&#128229;&nbsp;<span class="ni-label">Inbox</span><span class="ni-count" id="unread-badge">13</span></div>
+    <div class="nav-item">&#11088;&nbsp;<span class="ni-label">Starred</span></div>
+    <div class="nav-item">&#128336;&nbsp;<span class="ni-label">Snoozed</span></div>
+    <div class="nav-item">&#128228;&nbsp;<span class="ni-label">Sent</span></div>
+    <div class="nav-item">&#128221;&nbsp;<span class="ni-label">Drafts</span><span class="ni-count">2</span></div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">Labels</div>
+    <div class="nav-item"><span style="color:#c04a1e">&#127991;</span>&nbsp;<span class="ni-label">Active Deals</span></div>
+    <div class="nav-item"><span style="color:#c8921f">&#127991;</span>&nbsp;<span class="ni-label">Pending Review</span></div>
+    <div class="nav-item"><span style="color:#888">&#128465;</span>&nbsp;<span class="ni-label">Trash</span></div>
+  </div>
+
+  <div id="list-pane">
+    <div class="list-header">
+      <h3>Inbox</h3>
+      <span id="list-label">20 conversations</span>
+    </div>
+    <div id="email-list"></div>
+  </div>
+
+  <div id="reading-pane">
+    <div class="reading-empty" id="reading-empty">
+      <div class="re-icon">&#128236;</div>
+      <div class="re-text">Select a message to read</div>
+    </div>
+    <div id="open-email">
+      <div class="oe-header">
+        <div class="oe-subject" id="oe-subject"></div>
+        <div class="oe-meta">
+          <div class="oe-av" id="oe-av"></div>
+          <div class="oe-info">
+            <div class="oe-from" id="oe-from"></div>
+            <div class="oe-addr" id="oe-addr"></div>
+            <div class="oe-toline" id="oe-toline"></div>
+            <div class="oe-dt" id="oe-dt"></div>
+          </div>
+          <div class="oe-acts">
+            <button class="oe-btn">&#8617; Reply</button>
+            <button class="oe-btn">&#10549; Forward</button>
+            <button class="oe-btn" title="Delete">&#128465;</button>
+          </div>
+        </div>
+      </div>
+      <div class="oe-body" id="oe-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMAILS = [
+
+/* ── FILLER: Zoom ── */
+{id:1,from:"Zoom",addr:"no-reply@zoom.us",to:"tc@stackedmethod.com",subject:"Your meeting 'TC Office Hours – Investors Q&A' starts in 1 hour",
+preview:"Your meeting starts in 60 minutes. Join at zoom.us/j/94821047",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 8:47 AM",read:true,av:"Z",color:"#2D8CFF",
+body:`<p>Hi there,</p>
+<p>This is a reminder that your Zoom meeting is starting in <strong>1 hour</strong>.</p>
+<dl>
+<dt>Meeting:</dt><dd>TC Office Hours – Investors Q&amp;A</dd>
+<dt>Date &amp; Time:</dt><dd>Friday, June 19, 2026 · 9:45 AM – 10:30 AM MST</dd>
+<dt>Join Link:</dt><dd><span style="color:#2D8CFF;text-decoration:underline;cursor:pointer;">zoom.us/j/94821047383</span></dd>
+<dt>Meeting ID:</dt><dd>948 2104 7383</dd>
+<dt>Passcode:</dt><dd>TC2026</dd>
+</dl>
+<p>If you cannot attend, please update your RSVP so participants are notified.</p>
+<div class="sig">The Zoom Team</div>`
+},
+
+/* ── DEAL #1: Alex – PSA ── */
+{id:2,from:"Alex Mercer",addr:"alex@summitwholesale.com",to:"tc@stackedmethod.com",subject:"New Deal – Riverside Commerce Blvd – Need PSA Drafted TODAY",
+preview:"Hope your week's been decent. Mine has been absolutely slammed — we had a deal fall out on the Scottsdale side Tuesday...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 9:14 AM",read:false,av:"AM",color:"#1D3557",
+body:`<p>Hey —</p>
+<p>Hope your week's been decent. Mine has been absolutely slammed — we had a deal fall out of escrow on the Scottsdale side Tuesday (don't even ask, seller got cold feet after we'd already spent two weeks on due diligence), and then our office AC unit decided to give up the ghost Wednesday so we've been working out of the conference room with a box fan. Super fun. Anyway.</p>
+<p>I've got a new deal locked up and I need the PSA drafted today — effective date is tomorrow, June 20th. I know it's last minute, I owe you one. Here's everything:</p>
+<h4>Property</h4>
+<dl>
+<dt>Address:</dt><dd>1132 Riverside Commerce Blvd, Tucson, AZ 85701</dd>
+<dt>County:</dt><dd>Pima County</dd>
+<dt>Type:</dt><dd>Light industrial / warehouse — two buildings, Building A and Building B, approximately 18,400 sq ft total</dd>
+<dt>Legal Description:</dt><dd>To be provided by Chicago Title once escrow opens</dd>
+<dt>Condition:</dt><dd>Building A is vacant. Building B has a month-to-month tenant who's been notified to vacate. (More on this in the Holdback docs — separate email coming.)</dd>
+</dl>
+<h4>Seller</h4>
+<dl>
+<dt>Name:</dt><dd>The Nguyen Family Trust</dd>
+<dt>Trustees:</dt><dd>Patricia Nguyen and Harold Nguyen</dd>
+<dt>Contact:</dt><dd>pat.nguyen@email.com | (520) 555-0186</dd>
+</dl>
+<p style="font-size:13px;color:#666;">Patricia is the main point of contact. Harold is more of a background player. Both names need to be on everything as co-trustees.</p>
+<h4>Buyer (Leg 1)</h4>
+<dl>
+<dt>Entity:</dt><dd>Summit Wholesale Group LLC</dd>
+<dt>Manager:</dt><dd>Alex Mercer (me)</dd>
+</dl>
+<h4>Deal Terms</h4>
+<p style="font-size:13px;color:#888;"><em>Quick context: I originally tried to get this at $295K but Patricia held firm and we landed at $310K after three conversations. Just FYI in case it ever comes up.</em></p>
+<dl>
+<dt>Purchase Price:</dt><dd><strong>$310,000</strong></dd>
+<dt>EMD:</dt><dd><strong>$3,500</strong> (funded by our lender — separate email coming from Bethany at Ironclad)</dd>
+<dt>Inspection Period:</dt><dd>10 calendar days from Effective Date</dd>
+<dt>Effective Date:</dt><dd>June 20, 2026</dd>
+<dt>Close of Escrow:</dt><dd>August 15, 2026</dd>
+<dt>Escrow / Title:</dt><dd>Chicago Title Company – Tucson Branch | Escrow Officer: James Whitmore | (520) 555-8800</dd>
+</dl>
+<h4>Closing Costs</h4>
+<p>Each party pays their own customary closing costs. We (Buyer) pay the escrow fee in full. Seller pays transfer taxes. Real estate taxes prorated as of COE. No HOA — I already confirmed this with Patricia.</p>
+<h4>Title Policy</h4>
+<p>ALTA Owner's Policy — Buyer pays the premium. Standard stuff.</p>
+<h4>Assignment Rights</h4>
+<p>Buyer may assign this contract to any person or entity <strong>without Seller's consent.</strong> Make sure that language is in there — it's critical and non-negotiable for us.</p>
+<h4>AS-IS / Condition</h4>
+<p>Property sold strictly AS-IS. Seller must deliver written disclosure of all known defects AND any existing tenant agreements within <strong>5 days of Effective Date.</strong> Patricia mentioned the roof on Building A had some patching done about two years ago — expect that in the disclosure. Not our concern, just flagging it.</p>
+<h4>Lead-Based Paint</h4>
+<p>Both buildings were constructed in 1994 — post-1978, so LBP disclosure does not apply. Leave that section out or mark N/A.</p>
+<h4>Additional Terms</h4>
+<ol>
+<li>Seller shall use commercially reasonable efforts to obtain a fully executed lease termination agreement from the Building B tenant prior to COE.</li>
+<li>Seller to remove all personal property from both buildings by COE.</li>
+<li>Buyer may conduct up to 3 walkthroughs during the Inspection Period with 24-hour written notice.</li>
+</ol>
+<p>That's everything for the PSA. My business partner keeps telling me I should pre-fill these intake forms before I call you, and he's probably right. I'll get better at it. Once you have a draft, shoot it to me and I'll get it over to the Nguyens. Patricia prefers plain PDF with clear signature lines — she mentioned she doesn't really do DocuSign but she's "learning."</p>
+<div class="sig"><strong>Alex Mercer</strong><br>Summit Wholesale Group LLC<br>(520) 555-0247</div>
+<p class="ps">P.S. — If you talked to my buddy Derrick from last month's Flagstaff deal, tell him I still owe him lunch. Totally unrelated, just been meaning to pass that along.</p>`
+},
+
+/* ── FILLER: AZ Real Estate Wire ── */
+{id:3,from:"AZ Real Estate Wire",addr:"updates@azrealestatewire.com",to:"tc@stackedmethod.com",subject:"Industrial Vacancy Rates Drop to 4.2% in Tucson – Q2 Market Recap",
+preview:"Good morning. Tucson's industrial corridor continues to tighten. Vacancy in the southwest submarket dropped...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 9:32 AM",read:true,av:"AZ",color:"#16a34a",
+body:`<p><strong>Arizona Real Estate Wire | Q2 2026 Market Update</strong></p>
+<hr>
+<p><strong>Tucson Industrial: Vacancy Falls to 4.2%</strong><br>The Tucson industrial submarket continues its tightening trend through Q2 2026, with overall vacancy falling to 4.2% — down from 5.8% the same quarter last year. The southwest corridor near I-10 has seen the strongest absorption, driven by small-bay warehouse demand from logistics and light manufacturing tenants.</p>
+<p><strong>Phoenix Metro: New Completions Soften Q2 Numbers</strong><br>Despite 1.2M SF of new completions, Phoenix maintained a vacancy rate of 6.7%. Investor appetite for value-add industrial remains high, particularly in the $2M–$8M price range.</p>
+<p><strong>Cap Rate Watch</strong><br>Class B industrial assets in Tucson are trading at cap rates in the 6.5%–7.5% range, depending on lease term and tenant quality. Off-market transactions continue to represent the best opportunities for buyers who can move quickly without contingencies.</p>
+<p><strong>Upcoming Events</strong><br>CCIM Tucson Chapter Monthly Meeting — June 25, 2026 at the Marriott Star Pass. Topic: <em>1031 Exchanges in a Rising Rate Environment.</em></p>
+<hr>
+<p style="font-size:12px;color:#999;">You are receiving this because you subscribed to AZ Real Estate Wire. <span style="text-decoration:underline;cursor:pointer;">Unsubscribe</span></p>`
+},
+
+/* ── FILLER: Sarah Kim ── */
+{id:4,from:"Sarah Kim",addr:"sarah.kim@velocityprops.com",to:"tc@stackedmethod.com",subject:"RE: Verde Valley Rd – Status on Closing Docs?",
+preview:"Hey, just following up from yesterday. My buyer is asking what day the closing docs will be ready. We're hoping to fund by end of next week...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 10:22 AM",read:false,av:"SK",color:"#7c3aed",
+body:`<p>Hey,</p>
+<p>Just following up from our call yesterday. My buyer is getting antsy and asking me daily what the status is on the Verde Valley closing docs. I know you've got a lot going on — completely understand — just need something to tell him.</p>
+<p>Quick recap of what I think we still need on our end:</p>
+<ul>
+<li>Executed assignment agreement (buyer signed, waiting on assignor)</li>
+<li>Updated escrow instructions with the new COE date (pushed to July 3rd)</li>
+<li>JV disbursement confirmation from the title company</li>
+</ul>
+<p>If any of that has changed or if there's a holdup I'm not aware of, just let me know and I'll manage expectations on my end. We really need this to fund by June 27th at the latest, or my buyer starts asking about an extension and that gets messy.</p>
+<p>Thanks for all your work on this one. You're keeping it together better than I would be.</p>
+<div class="sig"><strong>Sarah Kim</strong><br>Velocity Properties LLC<br>(623) 555-0812</div>`
+},
+
+/* ── DEAL #2: Bethany – EMD ── */
+{id:5,from:"Bethany Okafor",addr:"bethany@ironcladcap.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com",subject:"EMD Funding – Riverside Commerce – Ironclad Capital Terms",
+preview:"Alex looped me in — hope that's okay. I'm Bethany Okafor at Ironclad Capital. We're funding the earnest money deposit on this deal...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 10:52 AM",read:false,av:"BO",color:"#c04a1e",
+body:`<p>Hi there,</p>
+<p>Alex looped me in on the Riverside Commerce deal — hope that's okay, I know he sometimes moves fast and doesn't always give people a heads up. I'm Bethany Okafor, Manager at Ironclad Capital LLC. We specialize in short-term earnest money funding for wholesale transactions, been doing it about four years out of Phoenix. We've worked with Summit several times and Alex is solid to work with.</p>
+<p>I need the EMD Lending Documents prepared — that's three pieces: the <strong>Loan Agreement</strong>, the <strong>Irrevocable Escrow Instructions</strong>, and the <strong>Assignment of EMD.</strong> Here are our terms:</p>
+<h4>Lending Terms</h4>
+<dl>
+<dt>Lender:</dt><dd>Ironclad Capital LLC</dd>
+<dt>Borrower:</dt><dd>Summit Wholesale Group LLC</dd>
+<dt>EMD Amount:</dt><dd><strong>$3,500</strong></dd>
+<dt>Lender Compensation:</dt><dd><strong>$600</strong> — paid at COE from Buyer's proceeds (not upfront, not from Seller)</dd>
+<dt>Effective Date:</dt><dd>June 20, 2026</dd>
+<dt>Property:</dt><dd>1132 Riverside Commerce Blvd, Tucson, AZ 85701</dd>
+<dt>Escrow Agent:</dt><dd>Chicago Title Company – Tucson Branch</dd>
+<dt>Repayment Trigger:</dt><dd>At COE — from Buyer's proceeds in the Leg 1 escrow or Double Escrow (Alex can clarify structure)</dd>
+</dl>
+<p style="font-size:13px;color:#888;"><em>Side note — I know $3,500 sounds small for a $310K deal, but that's what the seller accepted and we match the EMD amount. We do everything from $1K to $25K. Routine for us.</em></p>
+<h4>Cancellation / Default Terms</h4>
+<dl>
+<dt>If Contract Cancelled:</dt><dd>Borrower repays $3,500 + lender fees within <strong>5 business days.</strong> Lender compensation ($600) is NOT owed if cancellation is legitimate (inspection period or seller breach).</dd>
+<dt>Late Interest Rate:</dt><dd><strong>25% per annum</strong> on unpaid amounts after the 5-day window. (For the record — we've never actually had to enforce this with Summit. Standard protective language.)</dd>
+</dl>
+<h4>Security</h4>
+<dl>
+<dt>Lien:</dt><dd>Against all escrow funds in any transaction where Borrower (Summit) is a party</dd>
+<dt>Filing:</dt><dd>UCC-1 filed in Arizona — standard on every deal we fund</dd>
+<dt>Personal Guarantor:</dt><dd><strong>Alex Mercer, individually.</strong> He's already agreed verbally.</dd>
+</dl>
+<h4>Irrevocable Escrow Instructions</h4>
+<p>Summit Wholesale Group LLC is irrevocably instructing Chicago Title Company to pay <strong>$3,500 + $600</strong> directly to Ironclad Capital LLC at COE. These instructions cannot be amended or withdrawn without Ironclad's written consent.</p>
+<h4>Assignment of EMD</h4>
+<p>If escrow is cancelled before COE for any reason, Ironclad Capital LLC receives the refund of the $3,500 EMD <strong>directly from escrow.</strong> It should NOT route back through Summit first.</p>
+<p>Once documents are drafted, route them to me and Alex for signatures. DocuSign preferred on our end.</p>
+<p>One last thing — I have a conference in Denver next Tuesday and Wednesday so I may be slow those days. Reach me before Monday if you have questions.</p>
+<div class="sig"><strong>Bethany Okafor</strong><br>Ironclad Capital LLC<br>(602) 555-0319 | bethany@ironcladcap.com</div>`
+},
+
+/* ── FILLER: DocuSign ── */
+{id:6,from:"DocuSign",addr:"dse@docusign.net",to:"tc@stackedmethod.com",subject:"Completed: Mariposa Townhomes PSA – All Parties Signed",
+preview:"All parties have completed signing the Mariposa Townhomes Purchase and Sale Agreement. The document is available in your DocuSign account.",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 11:15 AM",read:true,av:"DS",color:"#003D8F",
+body:`<p><strong>Signing Complete</strong></p>
+<p>All parties have completed signing the following document:</p>
+<dl>
+<dt>Document:</dt><dd>Mariposa Townhomes — Purchase and Sale Agreement</dd>
+<dt>Completed:</dt><dd>June 19, 2026 at 11:09 AM</dd>
+<dt>Parties:</dt><dd>Buyer: Highpoint Capital LLC | Seller: Martin &amp; Rosa Delgado</dd>
+</dl>
+<p>The fully executed document has been sent to all signatories and is stored in your DocuSign account.</p>
+<p style="font-size:12px;color:#999;margin-top:20px;">DocuSign, Inc. · 221 Main Street, Suite 1000 · San Francisco, CA 94105<br><span style="text-decoration:underline;cursor:pointer;">Manage Notifications</span></p>`
+},
+
+/* ── FILLER: DoorDash ── */
+{id:7,from:"DoorDash",addr:"receipts@doordash.com",to:"tc@stackedmethod.com",subject:"Your order from Chipotle Mexican Grill is confirmed 🌯",
+preview:"Order #94832 confirmed! Estimated delivery 12:38 PM. Burrito Bowl (extra guac), Chips & Salsa, Large Water...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 12:03 PM",read:true,av:"DD",color:"#ef4444",
+body:`<p><strong>Order Confirmed!</strong> &#127999;</p>
+<dl>
+<dt>Order #:</dt><dd>94832</dd>
+<dt>Restaurant:</dt><dd>Chipotle Mexican Grill (Speedway &amp; Wilmot)</dd>
+<dt>Estimated Delivery:</dt><dd>12:38 PM</dd>
+</dl>
+<p><strong>Your order:</strong></p>
+<ul>
+<li>Burrito Bowl – Chicken, White Rice, Black Beans, Pico, Sour Cream, Extra Guac · $12.25</li>
+<li>Chips &amp; Salsa · $3.75</li>
+<li>Large Water · $0.00</li>
+</ul>
+<p>Subtotal: $16.00 | Delivery Fee: $1.99 | Tax: $1.34 | Tip: $3.00 | <strong>Total: $22.33</strong></p>
+<p>Your Dasher will be assigned shortly. You can track your order in the DoorDash app.</p>
+<p style="font-size:12px;color:#999;margin-top:16px;">Questions about your order? <span style="text-decoration:underline;cursor:pointer;">Contact Support</span></p>`
+},
+
+/* ── FILLER: Derek Simmons ── */
+{id:8,from:"Derek Simmons",addr:"derek.simmons@frontlinerealty.com",to:"tc@stackedmethod.com",subject:"Quick Q – Any Flexibility on Scottsdale McDowell COE?",
+preview:"Hey, I know you're probably slammed. Our contractor found some foundation cracks during inspection and my buyer is getting cold feet...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 1:44 PM",read:false,av:"DS",color:"#0891b2",
+body:`<p>Hey,</p>
+<p>I know you're probably slammed right now, and I hate to throw more at you, but I need a quick answer on the Scottsdale McDowell property before end of day.</p>
+<p>Long story short: our contractor went through the property yesterday for the inspection and flagged some foundation cracks on the northeast corner. Nothing catastrophic according to him, but my buyer got spooked. He's not walking — he's just asking for more time to get a structural engineer out there and get a proper report before he commits to closing.</p>
+<p>Our original COE was June 28th. Buyer is asking if we can push to July 10th. That's only 12 extra days. Do you know if the seller has any flexibility there? Or if there's an extension addendum we can use?</p>
+<p>Also — completely separately — Alex Mercer says you're excellent and he wasn't wrong. Just wanted to say that. Okay back to the Scottsdale thing. Let me know when you can.</p>
+<div class="sig"><strong>Derek Simmons</strong><br>Frontline Realty Partners<br>(602) 555-0144</div>`
+},
+
+/* ── DEAL #3: Alex – Assignment + JV ── */
+{id:9,from:"Alex Mercer",addr:"alex@summitwholesale.com",to:"tc@stackedmethod.com",subject:"RE: Riverside Commerce – Assignment Agreement + JV Split – All Parties Confirmed",
+preview:"Hey again — assignment is locked. Michelle Varga at Copper State is our buyer. Here's everything for the Assignment and JV...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 2:37 PM",read:false,av:"AM",color:"#1D3557",
+body:`<p>Hey again —</p>
+<p>It's me. Back with part two. I probably should've sent this all in one email but my morning got away from me — had a call with our property manager on a different project that ran about 45 minutes over (septic issue, completely unrelated, total nightmare). Anyway.</p>
+<p>Assignment is locked. Michelle Varga at Copper State is our buyer. I've known Michelle for about a year and a half, she's done a handful of deals in the Tucson/Phoenix corridor. Sharp operator, moves fast — which is great for us since we need this to close on time. Here's everything you need for the <strong>Assignment Agreement</strong> and the <strong>JV.</strong></p>
+<h4>Assignment of Purchase Contract</h4>
+<dl>
+<dt>Assignor:</dt><dd>Summit Wholesale Group LLC | Manager: Alex Mercer</dd>
+<dt>Assignee:</dt><dd>Copper State Properties LLC | Manager: Michelle Varga | mvarga@copperstateprops.com | (480) 555-0532</dd>
+<dt>Property:</dt><dd>1132 Riverside Commerce Blvd, Tucson, AZ 85701</dd>
+<dt>Assignee Purchase Price:</dt><dd><strong>$335,000</strong></dd>
+<dt>Assignor's Original Purchase Price:</dt><dd>$310,000</dd>
+<dt>Assignment Fee:</dt><dd><strong>$25,000</strong> — paid from escrow proceeds at COE by Chicago Title (split below in JV)</dd>
+<dt>Assignee's EMD:</dt><dd><strong>$8,000 — NON-REFUNDABLE</strong> — due to escrow within 1 business day of execution. Michelle knows this.</dd>
+<dt>Closing Date (COE):</dt><dd>August 15, 2026</dd>
+<dt>Escrow Agent:</dt><dd>Chicago Title Company – Tucson Branch</dd>
+</dl>
+<div class="note">FYI — the $8,000 non-refundable EMD from Copper State is separate from and in addition to the $3,500 EMD through Ironclad. Chicago Title will hold both. Do NOT mix these up in the docs.</div>
+<dl>
+<dt>Further Assignment:</dt><dd>Copper State CANNOT re-assign this contract to anyone without our prior written consent. Non-negotiable.</dd>
+<dt>EMD Refund Conditions:</dt><dd>Copper State only gets their $8K back if Seller cannot deliver clear title or Seller otherwise breaches. That's it.</dd>
+<dt>Failure to Close:</dt><dd>If Copper State fails to close by COE, all rights revert to Summit and Copper State forfeits the full $8,000 EMD with no recourse.</dd>
+<dt>Additional Terms:</dt><dd>Leave blank — will be covered in Addendum No. 1 (separate email coming today). Flag the section as "See Addendum No. 1."</dd>
+</dl>
+<h4>JV Agreement – Consultant</h4>
+<p>The $25,000 assignment fee splits three ways. Mesa Road Deals brought the buyer relationship; Sunbelt Acquisitions had prior rapport with the Nguyen family from a deal that fell through — that relationship got us in the door. We all agreed on this split early.</p>
+<p><strong>Total Assignment Fee: $25,000</strong></p>
+<dl>
+<dt>Party A – Buyer:</dt><dd>Copper State Properties LLC | Michelle Varga | mvarga@copperstateprops.com | <strong>$0</strong> (equitable interest only)</dd>
+<dt>Party B – Assignor 1:</dt><dd>Summit Wholesale Group LLC | Alex Mercer | alex@summitwholesale.com | <strong>$13,000</strong></dd>
+<dt>Party C – Assignor 2:</dt><dd>Mesa Road Deals LLC | Carlos Ibarra | carlos@mesaroaddeals.com | (480) 555-0774 | <strong>$8,000</strong></dd>
+<dt>Party D – Assignor 3:</dt><dd>Sunbelt Acquisitions LLC | Tanya Rhodes | tanya@sunbeltacq.com | (602) 555-0903 | <strong>$4,000</strong></dd>
+<dt>Party E:</dt><dd>N/A — leave blank</dd>
+</dl>
+<p>Payment triggers on successful close of escrow, August 15, 2026. Chicago Title pays each party directly from transaction proceeds at COE.</p>
+<p>I asked Carlos and Tanya to email you directly to confirm their info — you should hear from each of them this afternoon. If Tanya's slow, try her cell, she's not super reliable with email.</p>
+<div class="sig"><strong>Alex Mercer</strong><br>Summit Wholesale Group LLC<br>(520) 555-0247</div>`
+},
+
+/* ── DEAL #4: Carlos – JV confirm ── */
+{id:10,from:"Carlos Ibarra",addr:"carlos@mesaroaddeals.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com",subject:"Riverside Commerce – JV Confirmation – Mesa Road Deals LLC",
+preview:"Alex asked me to reach out directly. Just confirming my participation in the JV on the Riverside Commerce deal...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 3:15 PM",read:false,av:"CI",color:"#059669",
+body:`<p>Hi,</p>
+<p>Alex asked me to reach out directly. I'm Carlos Ibarra, I run Mesa Road Deals LLC out of Mesa — been investing in commercial properties in Maricopa and Pima counties for about six years. The Riverside Commerce deal is actually a really solid one for us — we've been watching Tucson industrial for a while and this price range doesn't come around often off-market.</p>
+<p>Anyway, I know you just need my info for the JV Agreement:</p>
+<dl>
+<dt>Entity:</dt><dd>Mesa Road Deals LLC</dd>
+<dt>Manager:</dt><dd>Carlos Ibarra</dd>
+<dt>Email:</dt><dd>carlos@mesaroaddeals.com</dd>
+<dt>Phone:</dt><dd>(480) 555-0774</dd>
+<dt>Role in JV:</dt><dd><strong>Party C / Assignor 2</strong></dd>
+<dt>Fee:</dt><dd><strong>$8,000</strong> — paid directly by Chicago Title at close per the JV Agreement</dd>
+</dl>
+<p>I'm good to sign whenever documents are ready. DocuSign works for me but wet signatures are fine too.</p>
+<p>Also — and this is completely unrelated to this deal — do you guys take on TC work for commercial transactions generally? We've got a few things in the pipeline and I've been looking for a TC with commercial experience. No rush, just wanted to ask while I had you.</p>
+<div class="sig"><strong>Carlos Ibarra</strong><br>Mesa Road Deals LLC<br>(480) 555-0774</div>`
+},
+
+/* ── FILLER: Google Calendar ── */
+{id:11,from:"Google Calendar",addr:"calendar-notification@google.com",to:"tc@stackedmethod.com",subject:"Reminder: Q2 Business Review – Monday June 22 at 10:00 AM",
+preview:"You have an event coming up: Q2 Business Review with Alex Mercer, Sarah K., and 3 others. Zoom link attached.",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 3:28 PM",read:true,av:"GC",color:"#4285F4",
+body:`<p><strong>Upcoming Event Reminder</strong></p>
+<dl>
+<dt>Event:</dt><dd>Q2 Business Review — TC + Partners</dd>
+<dt>Date:</dt><dd>Monday, June 22, 2026</dd>
+<dt>Time:</dt><dd>10:00 AM – 11:30 AM MST</dd>
+<dt>Location:</dt><dd>Zoom · zoom.us/j/82047391</dd>
+<dt>Organizer:</dt><dd>Alex Mercer (alex@summitwholesale.com)</dd>
+<dt>Guests:</dt><dd>Alex Mercer, Sarah Kim, Carlos Ibarra, Tanya Rhodes, TC</dd>
+</dl>
+<p><strong>Agenda (per invite notes):</strong></p>
+<ul>
+<li>Q2 deal volume recap</li>
+<li>Pipeline review — active deals and pending closings</li>
+<li>TC workflow improvements — doc turnaround times</li>
+<li>Upcoming deals: Riverside Commerce + two new acquisitions</li>
+</ul>
+<p style="font-size:12px;color:#999;margin-top:16px;">You are receiving this reminder because you accepted this calendar invitation. <span style="text-decoration:underline;cursor:pointer;">View in Google Calendar</span></p>`
+},
+
+/* ── DEAL #5: Tanya – JV confirm ── */
+{id:12,from:"Tanya Rhodes",addr:"tanya@sunbeltacq.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com",subject:"Riverside Commerce JV – Sunbelt Acquisitions Confirming",
+preview:"Sorry for the slight delay — I was at lunch with my acquisitions manager and just got back. Alex mentioned you'd need something from me for the joint venture...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 3:44 PM",read:false,av:"TR",color:"#db2777",
+body:`<p>Hello!</p>
+<p>Sorry for the slight delay — I was at lunch with my acquisitions manager and just got back to my desk. Alex mentioned you'd need something from me for the joint venture paperwork on the Riverside Commerce deal, so I wanted to get you my info right away.</p>
+<p>Quick background in case it's helpful: I'm Tanya Rhodes, I manage Sunbelt Acquisitions LLC. We focus mainly on value-add commercial in the greater Phoenix and Tucson markets. I actually had a prior relationship with the Nguyen family from about two years ago — we had a deal that unfortunately fell apart due to a title issue on their end, nothing malicious, just messy. We stayed in good standing and that relationship is ultimately how this deal got moving. Just so you have the context.</p>
+<dl>
+<dt>Entity:</dt><dd>Sunbelt Acquisitions LLC</dd>
+<dt>Manager:</dt><dd>Tanya Rhodes</dd>
+<dt>Email:</dt><dd>tanya@sunbeltacq.com</dd>
+<dt>Phone:</dt><dd>(602) 555-0903</dd>
+<dt>Role in JV:</dt><dd><strong>Party D / Assignor 3</strong></dd>
+<dt>Fee:</dt><dd><strong>$4,000</strong> at COE, paid directly by Chicago Title from transaction proceeds</dd>
+</dl>
+<p>Ready to sign as soon as documents are prepped. Honestly I just need the JV to look clean and professional — we sometimes share these with our investors to show deal flow, so presentation matters to me. Is there any way to get a preview of the format before it goes out for signature? No worries if not, just asking.</p>
+<p>Also, completely separately — do you know if Building B is zoned for vehicle storage? I'm curious for my own market research, not because it affects this transaction at all. If you don't know, no big deal.</p>
+<div class="sig"><strong>Tanya Rhodes</strong><br>Sunbelt Acquisitions LLC<br>(602) 555-0903</div>`
+},
+
+/* ── FILLER: Insurance ── */
+{id:13,from:"Hartford Insurance",addr:"billing@hartfordins.com",to:"tc@stackedmethod.com",subject:"E&O Policy Renewal – Action Required Before June 30",
+preview:"Your Errors & Omissions Insurance policy #TC-44821 is up for renewal. Please take action before your coverage lapses...",
+date:"Jun 19",fullDate:"Friday, June 19, 2026 at 4:51 PM",read:false,av:"HI",color:"#374151",
+body:`<p>Dear Policyholder,</p>
+<p>Your <strong>Errors &amp; Omissions Insurance</strong> policy is coming up for renewal. Please review the details below and take action before your coverage lapses.</p>
+<dl>
+<dt>Policy Number:</dt><dd>TC-44821</dd>
+<dt>Coverage Type:</dt><dd>Professional Liability / Errors &amp; Omissions</dd>
+<dt>Current Expiration:</dt><dd><strong>June 30, 2026</strong></dd>
+<dt>Annual Premium:</dt><dd>$1,247.00</dd>
+<dt>Coverage Limit:</dt><dd>$1,000,000 per occurrence / $2,000,000 aggregate</dd>
+</dl>
+<div class="alert">Your policy expires in 11 days. A lapse in coverage could leave you personally exposed on active transactions.</div>
+<p>To renew, log in to your account at hartfordpro.com or call your agent at (800) 555-0200. You may also reply to this email and a representative will contact you within 1 business day.</p>
+<div class="sig">Hartford Professional Services<br>billing@hartfordins.com | (800) 555-0200</div>`
+},
+
+/* ── DEAL #6: Michelle – Holdback ── */
+{id:14,from:"Michelle Varga",addr:"mvarga@copperstateprops.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com",subject:"Riverside Commerce – Copper State Confirming + Holdback Requirement",
+preview:"Good morning — Michelle Varga here. I'm the assignee on 1132 Riverside Commerce Blvd. Alex and I spoke this morning. Before I get to the business stuff: I grew up in Tucson...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 8:21 AM",read:false,av:"MV",color:"#d97706",
+body:`<p>Good morning,</p>
+<p>Michelle Varga here — Manager of Copper State Properties LLC. I'm the assignee on 1132 Riverside Commerce Blvd. Alex and I spoke last night and again this morning, so I have a pretty complete picture of where things stand. I'll keep this organized because I know you're probably juggling a lot on a Saturday.</p>
+<p style="font-size:13px;color:#888;"><em>Before the business stuff: I grew up in Tucson, weirdly enough, so the Riverside Commerce area is familiar to me. Good location for industrial — close to I-10, solid access. This is a long-term hold for us, not a flip.</em></p>
+<h4>1. My Contact Info</h4>
+<dl>
+<dt>Entity:</dt><dd>Copper State Properties LLC</dd>
+<dt>Manager:</dt><dd>Michelle Varga</dd>
+<dt>Email:</dt><dd>mvarga@copperstateprops.com</dd>
+<dt>Phone:</dt><dd>(480) 555-0532</dd>
+</dl>
+<h4>2. EMD Deposit</h4>
+<p>I will wire the <strong>$8,000 non-refundable earnest money</strong> to Chicago Title within 1 business day of executing the Assignment Agreement. Please have James Whitmore send wiring instructions directly to my email as soon as escrow is open. I've wired to Chicago Title before — it should be smooth.</p>
+<p style="font-size:13px;color:#888;"><em>I know the Ironclad Capital deposit ($3,500) is going in separately. I want both deposits tracked under the correct parties. Can you confirm with James that they're logged separately?</em></p>
+<h4>3. Holdback — Condition of Closing</h4>
+<div class="alert">We are NOT closing without a holdback in place for the Building B tenant situation. "They've been verbally notified" is not acceptable to me as a buyer. The Nguyens need skin in the game post-close.</div>
+<p><strong>Required holdback terms — these are firm:</strong></p>
+<dl>
+<dt>Holdback Amount:</dt><dd><strong>$12,000</strong> — withheld from Nguyen Family Trust proceeds at COE (from their side, not ours)</dd>
+<dt>Held By:</dt><dd>Chicago Title Company – Tucson Branch</dd>
+<dt>Release Condition:</dt><dd>Released to Seller only upon delivery of a <strong>fully executed lease termination agreement</strong> from the Building B tenant, signed by both the tenant and the Seller, within <strong>45 days of COE</strong></dd>
+<dt>If Not Delivered:</dt><dd>Full $12,000 released to <strong>Copper State Properties LLC</strong> — no extensions, no exceptions</dd>
+<dt>Early Release:</dt><dd>Both parties may agree in writing to release sooner if resolved early</dd>
+<dt>COE Date:</dt><dd>August 15, 2026</dd>
+<dt>Release Deadline:</dt><dd><strong>September 29, 2026</strong> (45 days post-COE)</dd>
+</dl>
+<p>The Nguyens must agree to this in writing. Please prepare the <strong>Escrow Holdback Instructions as a clean standalone document</strong> — not buried in the PSA or Assignment. James at Chicago Title needs it in his closing file.</p>
+<h4>4. Addendum</h4>
+<p>I asked Alex to add a pre-closing walkthrough right. He agreed. He's handling that with you as an addendum to the Assignment Agreement. Just making sure you're aware it's coming.</p>
+<p>If you need anything from Copper State — operating agreement, entity docs, proof of funds — just ask and I'll get it to you same day.</p>
+<p>Have a good weekend,</p>
+<div class="sig"><strong>Michelle Varga</strong><br>Copper State Properties LLC<br>(480) 555-0532</div>`
+},
+
+/* ── FILLER: LinkedIn ── */
+{id:15,from:"LinkedIn",addr:"notifications@linkedin.com",to:"tc@stackedmethod.com",subject:"James Whitmore and 2 others viewed your profile",
+preview:"Your LinkedIn profile was viewed by James Whitmore, Escrow Officer at Chicago Title. You also have 3 new connection requests.",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 9:15 AM",read:true,av:"LI",color:"#0A66C2",
+body:`<p><strong>Profile Views This Week</strong></p>
+<p>Your LinkedIn profile was recently viewed by:</p>
+<ul>
+<li><strong>James Whitmore</strong> — Escrow Officer at Chicago Title Company</li>
+<li><strong>Bethany Okafor</strong> — Manager at Ironclad Capital LLC</li>
+<li><strong>1 LinkedIn member</strong> (private mode)</li>
+</ul>
+<p><strong>You also have 3 new connection requests.</strong><br>View and respond to these requests in the LinkedIn app or at linkedin.com/mynetwork.</p>
+<p><strong>People you may know:</strong></p>
+<ul>
+<li>Carlos Ibarra — Manager at Mesa Road Deals LLC</li>
+<li>Sarah Kim — Acquisitions at Velocity Properties LLC</li>
+<li>Derek Simmons — Partner at Frontline Realty Partners</li>
+</ul>
+<p style="font-size:12px;color:#999;margin-top:16px;">You are receiving LinkedIn notification emails. <span style="text-decoration:underline;cursor:pointer;">Manage preferences</span></p>`
+},
+
+/* ── DEAL #7: James – Escrow ── */
+{id:16,from:"James Whitmore",addr:"jwhitmore@chicagotitle.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com, mvarga@copperstateprops.com",subject:"Escrow No. [TBD] – 1132 Riverside Commerce Blvd – Opened / Document Checklist",
+preview:"James Whitmore at Chicago Title — Tucson Branch. We've received instructions to open escrow. We are technically closed Saturdays but I come in for a few hours...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 10:03 AM",read:false,av:"JW",color:"#374151",
+body:`<p>Good morning,</p>
+<p>James Whitmore here at Chicago Title, Tucson Branch. We've received instructions to open escrow on the above-referenced property. I want to mention — we are technically closed Saturdays but I come in for a few hours when deals are opening, so my response time today may be slower than usual. Full staffing resumes Monday.</p>
+<h4>Escrow Information</h4>
+<dl>
+<dt>Escrow Agent:</dt><dd>Chicago Title Company – Tucson Branch</dd>
+<dt>Escrow Officer:</dt><dd>James Whitmore | (520) 555-8800</dd>
+<dt>Property:</dt><dd>1132 Riverside Commerce Blvd, Tucson, AZ 85701 | Pima County</dd>
+<dt>Sellers:</dt><dd>The Nguyen Family Trust | Patricia Nguyen &amp; Harold Nguyen, Trustees</dd>
+<dt>Buyers:</dt><dd>Summit Wholesale Group LLC (Leg 1) / Copper State Properties LLC (Assignment)</dd>
+<dt>Escrow Number:</dt><dd>To be assigned Monday morning — will circulate to all parties</dd>
+</dl>
+<p style="font-size:13px;color:#888;"><em>Preliminary check: property appears to be a straightforward commercial industrial parcel in Pima County. Title search not yet complete but I'm not anticipating major issues. Will flag anything that comes up.</em></p>
+<h4>Items Required Before Close</h4>
+<ol>
+<li>Fully executed PSA — Leg 1 (Summit buying from Nguyen Family Trust)</li>
+<li>Fully executed Assignment Agreement (Summit assigning to Copper State Properties)</li>
+<li>Irrevocable Escrow Instructions from Summit re: EMD repayment to Ironclad Capital LLC — specific dollar amounts and payee info must be clearly stated</li>
+<li>JV Agreement with disbursement instructions for the $25,000 fee split — include wire info or payee details for all three receiving parties (Summit $13K / Mesa Road $8K / Sunbelt $4K)</li>
+<li>Escrow Holdback Instructions for the $12,000 tenant holdback — signed by BOTH Seller (Nguyen Family Trust) AND Buyer (Copper State Properties)</li>
+<li>Legal description — I will generate from our title plant and distribute. Expect it Tuesday or Wednesday.</li>
+</ol>
+<div class="note"><strong>Note on dual EMDs:</strong> We'll receive $3,500 from Ironclad Capital and $8,000 from Copper State separately. Please make sure these are tracked under the correct parties in your closing docs.</div>
+<div class="alert"><strong>Note on Holdback:</strong> Buyer has made this a condition of closing. We require a fully executed Holdback Instruction document signed by both Seller and Buyer before we honor it at COE. Do NOT assume a verbal agreement is sufficient.</div>
+<p>For everyone on this thread: please route document and TC questions through your transaction coordinator, not directly to me. It keeps the file organized.</p>
+<div class="sig"><strong>James Whitmore</strong><br>Escrow Officer | Chicago Title Company – Tucson Branch<br>(520) 555-8800</div>
+<p class="ps">Alex — I think I still have your operating agreement from the Craycroft deal last year. I'll check Monday. If there were any changes to your LLC, send a new one.</p>`
+},
+
+/* ── FILLER: Ryan Bowers ── */
+{id:17,from:"Ryan Bowers",addr:"rbowers@coppercanyonhomes.com",to:"tc@stackedmethod.com",subject:"Mesquite Ridge – Need Assignment Docs by EOD Monday",
+preview:"Sorry to bug you on a Saturday but my investor is asking about the assignment agreement on Mesquite Ridge. We talked about this last week...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 11:30 AM",read:false,av:"RB",color:"#65a30d",
+body:`<p>Hey,</p>
+<p>Sorry to bother you on a Saturday — truly, I feel bad about it — but my investor is asking me every few hours about the assignment agreement on Mesquite Ridge and I need to give him something concrete.</p>
+<p>We talked about this last week and you said you'd have the assignment drafted by end of this week. I don't know if things slipped or if I'm misremembering the timeline, but Monday EOD is when my investor is expecting to see it. If that's not possible, just let me know and I'll manage his expectations.</p>
+<p>Quick reminder on the deal details in case you need to pull the file:</p>
+<ul>
+<li>Property: 4821 Mesquite Ridge Dr, Chandler, AZ 85249</li>
+<li>Assignor: Copper Canyon Homes LLC (that's us)</li>
+<li>Assignee: Greenfield Capital Partners LLC</li>
+<li>Assignment fee: $15,000</li>
+<li>Escrow: Fidelity National Title – Chandler</li>
+</ul>
+<p>Reach me by cell if it's faster: (480) 555-0199. Thanks for everything — I know you're juggling a lot.</p>
+<div class="sig"><strong>Ryan Bowers</strong><br>Copper Canyon Homes LLC<br>(480) 555-0199</div>`
+},
+
+/* ── DEAL #8: Patricia – Seller Ack ── */
+{id:18,from:"Patricia Nguyen",addr:"pat.nguyen@email.com",to:"tc@stackedmethod.com",cc:"alex@summitwholesale.com",subject:"RE: Riverside Commerce – Seller Acknowledgment / Holdback Agreement",
+preview:"This is Patricia Nguyen. I feel terrible that this is all happening on a Saturday but Alex said it was time-sensitive. Harold and I want to confirm we are committed to this deal...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 1:48 PM",read:false,av:"PN",color:"#be185d",
+body:`<p>Hello,</p>
+<p>This is Patricia Nguyen. I hope you're having a nice weekend — I feel terrible that this is all happening on a Saturday but Alex said it was time-sensitive so here we are. Harold and I are the trustees on The Nguyen Family Trust, which is the seller.</p>
+<p>I want to start by saying we are committed to this deal and want it to go smoothly. We've had the property for almost 14 years and it's been a good investment, but it's time to move on. Our son is starting a business on the East Coast and we've decided to simplify the portfolio. I only mention that because I want you to know we are serious sellers — we are not going to back out or cause problems.</p>
+<h4>On the Purchase Agreement</h4>
+<p>Harold and I have reviewed the terms Alex described and we accept them. We will deliver the written disclosure of all known defects within 5 days of June 20th (the effective date). We'll also include copies of any tenant paperwork we have on Building B. There are a few items on the roof of Building A we'll want to document — some patching was done about two years ago. We'll also confirm in that disclosure that there is no HOA on this property.</p>
+<h4>On the Building B Tenant</h4>
+<p>His name is Randall (I won't put his last name in an email), and he has been renting Building B month-to-month for about 16 months. He runs a small auto detailing operation. He's been a decent tenant — always paid on time — which is honestly part of why this feels a little awkward. We notified him verbally about two weeks ago that we'd be selling and he'd need to vacate. He wasn't thrilled but he didn't refuse. We're working on getting him to sign a formal written termination.</p>
+<h4>On the $12,000 Holdback</h4>
+<p>Harold and I have discussed it and we agree to the holdback. Here are the terms as I understand them — please correct me if anything is wrong:</p>
+<ul>
+<li>$12,000 withheld from our proceeds at close and held by Chicago Title</li>
+<li>We have 45 days from COE (August 15, 2026) to deliver a fully executed lease termination agreement signed by both Randall and us</li>
+<li>If we don't deliver by <strong>September 29, 2026</strong>, the $12,000 goes to the buyer</li>
+<li>Both parties can agree in writing to release it earlier if everything resolves sooner</li>
+</ul>
+<p>If that's correct, we are in agreement. Please prepare the Escrow Holdback Instruction document for our signatures and route it through Alex.</p>
+<div class="sig"><strong>Patricia Nguyen</strong><br>Trustee, The Nguyen Family Trust<br>pat.nguyen@email.com | (520) 555-0186</div>
+<p class="ps">One question from Harold: does the $12,000 earn any interest while it's sitting at Chicago Title? He's asking from pure curiosity, not trying to negotiate. I promised I'd pass it along.</p>`
+},
+
+/* ── FILLER: Newsletter ── */
+{id:19,from:"Investor Carrot",addr:"newsletter@investorcarrot.com",to:"tc@stackedmethod.com",subject:"5 Ways to Automate Your Lead Follow-Up (Free Webinar Tuesday)",
+preview:"Are you leaving deals on the table because your follow-up system isn't running on autopilot? Join us Tuesday for a free live training...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 2:30 PM",read:true,av:"IC",color:"#ea580c",
+body:`<p>&#128274; <strong>Still following up with leads manually?</strong></p>
+<p>If you're managing deals, chasing signatures, and trying to keep buyers and sellers on track — and you're still doing all of your lead follow-up by hand — this webinar is for you.</p>
+<p><strong>Free Live Training: 5 Ways to Automate Your Lead Follow-Up</strong><br>Tuesday, June 23, 2026 · 12:00 PM – 1:00 PM MST</p>
+<p>In this session you'll learn:</p>
+<ul>
+<li>How to set up a simple 7-day SMS + email follow-up sequence</li>
+<li>Which CRM tools integrate best with REI workflows</li>
+<li>How to automatically tag and sort leads by deal stage</li>
+<li>The #1 mistake wholesalers make when automating follow-up</li>
+<li>Live Q&amp;A — bring your setup questions</li>
+</ul>
+<p><strong>&#128073; <span style="color:#ea580c;text-decoration:underline;cursor:pointer;">Register Free Here</span></strong></p>
+<p>Space is limited to 500 attendees. Register now to save your spot.</p>
+<p style="font-size:12px;color:#999;margin-top:16px;">Investor Carrot · 101 SW Columbia St, Portland, OR 97201 · <span style="text-decoration:underline;cursor:pointer;">Unsubscribe</span></p>`
+},
+
+/* ── DEAL #9: Alex – Addendum ── */
+{id:20,from:"Alex Mercer",addr:"alex@summitwholesale.com",to:"tc@stackedmethod.com",subject:"One More Thing – Assignment Addendum / Pre-Close Walkthrough",
+preview:"Me again. Sorry for the Saturday afternoon email. The AC is still out. I ended up working from Panera. So Michelle texted me after she sent her email...",
+date:"Jun 20",fullDate:"Saturday, June 20, 2026 at 4:02 PM",read:false,av:"AM",color:"#1D3557",
+body:`<p>Hey —</p>
+<p>Me again. Sorry for the Saturday afternoon email, I know it's a lot in one day. The AC is still out at the office by the way. I ended up working from Panera this afternoon. Do not recommend.</p>
+<p>So — Michelle texted me after she sent her email to you and asked about doing a final walkthrough before close. She wants to bring her contractor through to scope out improvements they're planning post-purchase. Totally reasonable ask, and I already told her yes verbally, so we need it in the docs.</p>
+<p>This goes in as <strong>Addendum No. 1 to the Assignment Agreement.</strong></p>
+<h4>Addendum No. 1 — Additional Walkthrough Right</h4>
+<dl>
+<dt>Addendum Number:</dt><dd>1</dd>
+<dt>Assignor:</dt><dd>Summit Wholesale Group LLC</dd>
+<dt>Assignee:</dt><dd>Copper State Properties LLC</dd>
+<dt>Date of Original Assignment:</dt><dd>June 20, 2026</dd>
+<dt>Property:</dt><dd>1132 Riverside Commerce Blvd, Tucson, AZ 85701</dd>
+</dl>
+<p><strong>Additional Term to Add:</strong></p>
+<p>Assignee shall have the right to conduct one (1) additional walkthrough of the Property within 5 business days prior to the Closing Date. Assignor agrees to coordinate access with Seller within 24 hours of Assignee's written request. This right of access does not extend the Closing Date or create any additional contingency for Assignee's performance under this Agreement.</p>
+<div class="note">That's word for word what we agreed to. Short, clean, no wiggle room. Both Michelle and I will sign.</div>
+<p>I'm sure you're ready to be done with me for today, and honestly same. That should be the last item on this deal until you have drafts ready for review. Once everything's executed I'll get you the full signed package to route to James.</p>
+<p>Thanks for handling all of this — genuinely. We'll get you a bonus on this one if it closes clean.</p>
+<p>Have a good rest of your weekend,</p>
+<div class="sig"><strong>Alex Mercer</strong><br>Summit Wholesale Group LLC<br>(520) 555-0247</div>
+<p class="ps">P.S. — Does your TC firm handle escrow coordination directly or do you just draft and hand off? Asking because we have another deal opening next week and I want to make sure I'm setting up the workflow right on my end this time.</p>`
+}
+
+]; // end EMAILS
+
+// Sort newest first
+EMAILS.sort((a,b) => b.id - a.id);
+
+let selectedId = null;
+let readIds = new Set(EMAILS.filter(e=>e.read).map(e=>e.id));
+
+function unreadCount(){
+  return EMAILS.filter(e=>!readIds.has(e.id)).length;
+}
+
+function renderList(list){
+  const el = document.getElementById('email-list');
+  const lbl = document.getElementById('list-label');
+  lbl.textContent = list.length + ' conversation' + (list.length!==1?'s':'');
+  el.innerHTML = list.map(e=>{
+    const read = readIds.has(e.id);
+    const sel = e.id === selectedId;
+    return `<div class="email-item ${read?'read':'unread'} ${sel?'selected':''}" onclick="openEmail(${e.id})">
+      <div class="ei-row1">
+        <div class="ei-av" style="background:${e.color}">${e.av}</div>
+        <div class="ei-sender">${e.from}</div>
+        <div class="ei-date">${e.date}</div>
+      </div>
+      <div class="ei-subject">${e.subject}</div>
+      <div class="ei-preview">${e.preview}</div>
+      ${!read?'<div class="unread-dot"></div>':''}
+    </div>`;
+  }).join('');
+  document.getElementById('unread-badge').textContent = unreadCount();
+}
+
+function openEmail(id){
+  selectedId = id;
+  readIds.add(id);
+  const e = EMAILS.find(x=>x.id===id);
+  document.getElementById('reading-empty').style.display='none';
+  const oe = document.getElementById('open-email');
+  oe.style.display='flex';
+  document.getElementById('oe-subject').textContent = e.subject;
+  const av = document.getElementById('oe-av');
+  av.textContent = e.av;
+  av.style.background = e.color;
+  document.getElementById('oe-from').textContent = e.from;
+  document.getElementById('oe-addr').textContent = '<' + e.addr + '>';
+  document.getElementById('oe-toline').textContent = 'To: ' + e.to + (e.cc ? ' | CC: ' + e.cc : '');
+  document.getElementById('oe-dt').textContent = e.fullDate;
+  document.getElementById('oe-body').innerHTML = e.body;
+  renderList(currentList());
+}
+
+function currentList(){
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  if(!q) return EMAILS;
+  return EMAILS.filter(e=>
+    e.from.toLowerCase().includes(q) ||
+    e.subject.toLowerCase().includes(q) ||
+    e.preview.toLowerCase().includes(q)
+  );
+}
+
+function filterEmails(q){
+  renderList(currentList());
+}
+
+// Initial render
+renderList(EMAILS);
+</script>
+</body>
+</html>
